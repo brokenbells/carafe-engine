@@ -2,6 +2,19 @@
   "version": 1,
   "engines": [
     {
+      "id": "carafe-0.2.0",
+      "displayName": "Carafe engine 0.2 (Wine 11.0)",
+      "url": "https://github.com/brokenbells/carafe-engine/releases/download/v0.2.0/Libraries.tar.gz",
+      "sha256": "4debc512f04df2e61d16c10f3752ce72ee52de922561acc6eeffbc2180d23247",
+      "archiveBytes": 366674436,
+      "channel": "beta",
+      "published": "2026-12-03",
+      "minimumAppVersion": "0.3.0",
+      "features": [
+        "extraArguments"
+      ]
+    },
+    {
       "id": "carafe-0.1.0",
       "displayName": "Carafe engine 0.1 (Wine 11.0)",
       "url": "https://github.com/brokenbells/carafe-engine/releases/download/v0.1.0/Libraries.tar.gz",

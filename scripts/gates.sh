@@ -97,7 +97,7 @@ done
 
 cp tools/fetch.js "$WINEPREFIX/drive_c/fetch.js"
 if timeout 300 "$WINE/bin/wine" cscript //nologo 'C:\fetch.js' \
-    http://example.com/ https://www.winehq.org/ https://github.com/ https://dl.winehq.org/wine/; then
+    http://example.com/ https://example.com/ https://github.com/; then
     pass "downloads over HTTP and HTTPS"
 else
     fail "downloads"

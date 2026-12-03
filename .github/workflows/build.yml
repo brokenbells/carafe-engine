@@ -3,6 +3,8 @@ name: Build engine
 on:
   push:
     branches: [main]
+    # The engine feed and documents don't change the engine.
+    paths-ignore: ["docs/**", "**.md", "tools/feed-key.swift"]
   workflow_dispatch:
 
 jobs:

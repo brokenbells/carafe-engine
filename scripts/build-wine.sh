@@ -20,9 +20,19 @@ export CC="ccache clang -arch x86_64"
 export CXX="ccache clang++ -arch x86_64"
 export x86_64_CC="ccache x86_64-w64-mingw32-gcc"
 export i386_CC="ccache i686-w64-mingw32-gcc"
-# Vulkan headers from Homebrew (headers only); everything Wine links comes from deps/.
-export CPPFLAGS="-I$DEPS/include -I$BREW/opt/vulkan-headers/include"
-export LDFLAGS="-L$DEPS/lib -Wl,-headerpad_max_install_names"
+# MoltenVK (universal library plus the Vulkan headers) from its pinned release, for configure to
+# find and winevulkan to build against; the bundle step ships the same library.
+MVK=$ROOT/work/moltenvk
+if [[ ! -f $MVK/lib/libMoltenVK.dylib ]]; then
+    mkdir -p "$MVK/lib" work/mvk-unpack
+    tar xf "inputs/${MOLTENVK_URL##*/}" -C work/mvk-unpack MoltenVK/MoltenVK/include MoltenVK/MoltenVK/dynamic/dylib/macOS
+    cp -R work/mvk-unpack/MoltenVK/MoltenVK/include "$MVK/"
+    cp work/mvk-unpack/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib "$MVK/lib/"
+fi
+
+# Everything Wine links comes from deps/ and MoltenVK.
+export CPPFLAGS="-I$DEPS/include -I$MVK/include"
+export LDFLAGS="-L$DEPS/lib -L$MVK/lib -Wl,-headerpad_max_install_names"
 export PKG_CONFIG_PATH="$DEPS/lib/pkgconfig" PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig"
 export CCACHE_DIR="$ROOT/.ccache"
 

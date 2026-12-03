@@ -34,3 +34,20 @@ Releases, a signed update feed and Carafe's engine switching come next.
 
 The build scripts are MIT ([LICENSE](LICENSE)). The engine's components keep their own
 licenses; see [NOTICE](NOTICE).
+
+## Engine feed
+
+Carafe learns which engines exist from [`docs/engines.json`](docs/engines.json), published at
+`https://brokenbells.github.io/carafe-engine/engines.json` with its Ed25519 signature next to it
+(`engines.json.sig`). Carafe has the public key built in and ignores a list that doesn't verify.
+The private key lives only in the publisher's login Keychain.
+
+To publish an engine: add its entry (id, display name, archive URL, SHA-256, size, channel,
+published date and, if needed, `minimumAppVersion`), then
+
+```sh
+swift tools/feed-key.swift sign docs/engines.json
+```
+
+and commit both files. Carafe only moves forward: to roll back, publish the older build under a
+newer id rather than removing an entry.

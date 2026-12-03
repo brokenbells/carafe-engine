@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "engines": [
+    {
+      "id": "whiskywine-4.8.6",
+      "displayName": "Wine 11.19",
+      "url": "https://github.com/frankea/Whisky/releases/download/v4.8.6/Libraries.tar.gz",
+      "sha256": "60c0c393aa40cb697877676e6289efd4b55e032ad0778c2cd313865f6b5fad56",
+      "archiveBytes": 479521903,
+      "channel": "stable",
+      "published": "2026-11-14"
+    }
+  ]
+}

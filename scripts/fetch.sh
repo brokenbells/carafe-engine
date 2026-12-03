@@ -34,3 +34,7 @@ fetch "$LIBTASN1_URL" "$LIBTASN1_SHA256"
 fetch "$GNUTLS_URL" "$GNUTLS_SHA256"
 fetch "$FREETYPE_URL" "$FREETYPE_SHA256"
 fetch "$SDL2_URL" "$SDL2_SHA256"
+for name in PCRE2 LIBFFI PROXY_LIBINTL GLIB FFMPEG GSTREAMER GST_BASE GST_GOOD GST_BAD GST_LIBAV; do
+    url_var=${name}_URL sha_var=${name}_SHA256
+    fetch "${!url_var}" "${!sha_var}"
+done

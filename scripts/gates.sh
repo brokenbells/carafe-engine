@@ -80,7 +80,42 @@ for dylib in "$WINE"/lib/*.dylib; do
         fail "$name isn't on tools/allowed-libraries.txt"; bad=1
     fi
 done
+for plugin in "$WINE"/lib/gstreamer-1.0/*.dylib; do
+    [[ -e $plugin ]] || continue
+    [[ ${plugin##*/} == libgst*.dylib ]] || { fail "${plugin##*/} in gstreamer-1.0 isn't a GStreamer plugin"; bad=1; }
+done
+# FFmpeg says itself how it was configured: anything but LGPL means GPL or non-free code got in.
+clang -arch x86_64 -o "$ROOT/work/media-license" tools/media-license.c
+ffmpeg_libs=()
+for stem in avcodec avformat avutil avfilter swresample swscale; do
+    for dylib in "$WINE"/lib/lib$stem.*.dylib; do [[ -e $dylib ]] && ffmpeg_libs+=("$dylib" "${stem}_license"); done
+done
+if (( ${#ffmpeg_libs[@]} > 0 )) && ! arch -x86_64 "$ROOT/work/media-license" "${ffmpeg_libs[@]}"; then
+    fail "FFmpeg isn't LGPL-only"; bad=1
+fi
 (( bad == 0 )) && pass "licenses"
+
+# 6b. GStreamer finds the elements Wine's winegstreamer builds its pipelines from, in the bundled
+# plugins alone. gst-inspect comes from deps/ and is pointed at the bundle's libraries.
+GST_ELEMENTS="decodebin appsrc appsink videoconvert audioconvert audioresample videoflip deinterlace
+    capsfilter qtdemux matroskademux avidemux wavparse h264parse avdec_h264 avdec_aac"
+export GST_PLUGIN_SYSTEM_PATH_1_0=$WINE/lib/gstreamer-1.0 GST_REGISTRY_FORK=no
+export GST_REGISTRY_1_0=$ROOT/work/gst-registry.bin GST_PLUGIN_PATH_1_0=
+rm -f "$GST_REGISTRY_1_0"
+inspect=$ROOT/work/gst-inspect-1.0
+cp deps/bin/gst-inspect-1.0 "$inspect" && chmod u+w "$inspect"
+for dep in $(otool -L "$inspect" | grep $'^\t' | awk '{print $1}' | grep "^$ROOT/"); do
+    install_name_tool -change "$dep" "@rpath/${dep##*/}" "$inspect"
+done
+for path in $(otool -l "$inspect" | grep -A2 LC_RPATH | awk '$1 == "path" {print $2}'); do
+    install_name_tool -delete_rpath "$path" "$inspect"
+done
+install_name_tool -add_rpath "$WINE/lib" "$inspect" && codesign -f -s - "$inspect" 2>/dev/null
+bad=0
+for element in $GST_ELEMENTS; do
+    arch -x86_64 "$inspect" --exists "$element" || { fail "GStreamer element $element missing"; bad=1; }
+done
+(( bad == 0 )) && pass "GStreamer elements present"
 
 if (( failures > 0 )); then echo "$failures gate(s) failed before running Wine" >&2; exit 1; fi
 
@@ -114,6 +149,17 @@ fi
 printf 'REGEDIT4\r\n\r\n[-HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\cmd.exe]\r\n' > "$WINEPREFIX/drive_c/extra.reg"
 timeout 120 "$WINE/bin/wine" regedit /S 'C:\extra.reg'
 "$WINE/bin/wineserver" -w
+
+# Media Foundation decodes an H.264 video (made here with AVFoundation; nothing third-party).
+"$(brew --prefix)/bin/x86_64-w64-mingw32-gcc" -municode -O2 -o "$WINEPREFIX/drive_c/mf-decode.exe" tools/mf-decode.c \
+    -lmfplat -lmfreadwrite -lmfuuid -lole32
+swift tools/make-test-video.swift "$WINEPREFIX/drive_c/test.mp4" 2>/dev/null
+if timeout 300 "$WINE/bin/wine" 'C:\mf-decode.exe' 'C:\test.mp4'; then
+    pass "Media Foundation decodes H.264"
+else
+    fail "Media Foundation didn't decode the test video"
+fi
+"$WINE/bin/wineserver" -k; sleep 2
 
 cp tools/fetch.js "$WINEPREFIX/drive_c/fetch.js"
 if timeout 300 "$WINE/bin/wine" cscript //nologo 'C:\fetch.js' \

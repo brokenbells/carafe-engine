@@ -2,6 +2,16 @@
   "version": 1,
   "engines": [
     {
+      "id": "carafe-0.1.0",
+      "displayName": "Carafe engine 0.1 (Wine 11.0)",
+      "url": "https://github.com/brokenbells/carafe-engine/releases/download/v0.1.0/Libraries.tar.gz",
+      "sha256": "314b5c85bf7eb317edb9d8ed65b7b8e7b49b78e7ccf21712727a231b8160ab1d",
+      "archiveBytes": 366676533,
+      "channel": "beta",
+      "published": "2026-12-03",
+      "minimumAppVersion": "0.3.0"
+    },
+    {
       "id": "whiskywine-4.8.6",
       "displayName": "Wine 11.19",
       "url": "https://github.com/frankea/Whisky/releases/download/v4.8.6/Libraries.tar.gz",

@@ -1,0 +1,34 @@
+# Carafe engine
+
+The Wine engine [Carafe](https://github.com/brokenbells/carafe) runs Windows programs with: Wine
+with CodeWeavers' CrossOver changes, built for macOS, plus DXMT, DXVK and MoltenVK for graphics.
+
+Everything here is written from scratch. Inputs are pinned by version and SHA-256 in
+[`versions.env`](versions.env); the build stops if any download differs.
+
+## How it's built
+
+- **Sources:** CodeWeavers' published CrossOver sources (`crossover-sources-26.3.0.tar.gz`).
+- **Unix side:** x86_64, built under Rosetta on GitHub's `macos-26` runners with an x86_64
+  Homebrew for its libraries, for macOS 15 and later.
+- **Windows side:** i386 and x86_64 DLLs, built with mingw-w64.
+- **Bundling:** the Homebrew libraries Wine needs are copied in and every reference rewritten
+  to `@rpath`, so the folder works wherever Carafe puts it.
+
+## Release gates
+
+`scripts/gates.sh` fails the build if any of these don't hold: no absolute paths outside the
+system; every library loads; the 32-bit Windows half is present; Windows DLLs carry no debug
+sections; nothing needs a macOS newer than 15.0; every bundled library is on the license
+allow-list; and Wine runs: `wine --version`, a fresh prefix, Notepad opens a window, and
+downloads work over HTTP and HTTPS.
+
+## Not yet
+
+The media stack (video playback in programs) is left out until it can be built LGPL-only.
+Releases, a signed update feed and Carafe's engine switching come next.
+
+## License
+
+The build scripts are MIT ([LICENSE](LICENSE)). The engine's components keep their own
+licenses; see [NOTICE](NOTICE).

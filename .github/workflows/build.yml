@@ -1,0 +1,64 @@
+name: Build engine
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: macos-26
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache pinned inputs
+        uses: actions/cache@v4
+        with:
+          path: inputs
+          key: inputs-${{ hashFiles('versions.env') }}
+
+      - name: Cache compiler output
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ hashFiles('versions.env', 'scripts/build-wine.sh') }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-${{ hashFiles('versions.env', 'scripts/build-wine.sh') }}-
+            ccache-
+
+      - name: Fetch and verify inputs
+        run: scripts/fetch.sh
+
+      - name: Install x86_64 build dependencies
+        run: scripts/build-deps.sh
+
+      - name: Build Wine
+        run: scripts/build-wine.sh
+
+      - name: Bundle
+        run: scripts/bundle.sh
+
+      - name: Release gates
+        run: scripts/gates.sh
+
+      - name: Upload engine
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: carafe-engine
+          if-no-files-found: ignore
+          path: |
+            out/Libraries.tar.gz
+            out/Libraries.tar.gz.sha256
+            work/brew-versions.txt
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          if-no-files-found: ignore
+          path: |
+            work/build/config.log

@@ -1,0 +1,90 @@
+#!/bin/bash
+# Lays out out/Libraries the way Carafe expects (the same layout as the engine it ran before),
+# makes it relocatable and packs Libraries.tar.gz.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source versions.env
+ROOT=$PWD
+OUT=$ROOT/out
+LIB=$OUT/Libraries
+rm -rf "$OUT" && mkdir -p "$LIB/Wine"
+
+# Wine itself.
+cp -R stage/bin stage/lib "$LIB/Wine/"
+mkdir -p "$LIB/Wine/share" && cp -R stage/share/wine "$LIB/Wine/share/"
+rm -rf "$LIB/Wine/lib/pkgconfig"
+
+# Mono and Gecko, where Wine looks for them before downloading.
+mkdir -p "$LIB/Wine/share/wine/mono" "$LIB/Wine/share/wine/gecko"
+tar xJf "inputs/${MONO_URL##*/}" -C "$LIB/Wine/share/wine/mono"
+tar xJf "inputs/${GECKO_X86_URL##*/}" -C "$LIB/Wine/share/wine/gecko"
+tar xJf "inputs/${GECKO_X86_64_URL##*/}" -C "$LIB/Wine/share/wine/gecko"
+
+# MoltenVK, which Wine's Vulkan driver loads.
+tar xf "inputs/${MOLTENVK_URL##*/}" -C work MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib
+cp work/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib "$LIB/Wine/lib/"
+
+# DXMT: Windows DLLs Carafe copies into prefixes, plus the builtin Metal bridge in Wine itself.
+tar xzf "inputs/${DXMT_URL##*/}" -C work
+DXMT=work/v$DXMT_VERSION
+mkdir -p "$LIB/DXMT/x64" "$LIB/DXMT/x32"
+cp "$DXMT"/x86_64-windows/*.dll "$LIB/DXMT/x64/"
+cp "$DXMT"/i386-windows/*.dll "$LIB/DXMT/x32/"
+cp "$DXMT/x86_64-unix/winemetal.so" "$LIB/Wine/lib/wine/x86_64-unix/"
+cp "$DXMT/x86_64-windows/winemetal.dll" "$LIB/Wine/lib/wine/x86_64-windows/"
+cp "$DXMT/i386-windows/winemetal.dll" "$LIB/Wine/lib/wine/i386-windows/"
+
+# DXVK. Its 64-bit dxgi stays out: Carafe pairs 64-bit DXVK with Wine's own dxgi (see Carafe's
+# WineRunner), as the previous engine did.
+tar xzf "inputs/${DXVK_URL##*/}" -C work
+DXVK=work/dxvk-$DXVK_VERSION
+mkdir -p "$LIB/DXVK/x64" "$LIB/DXVK/x32"
+cp "$DXVK"/x64/{d3d11,d3d10core}.dll "$LIB/DXVK/x64/"
+cp "$DXVK"/x32/{d3d11,d3d10core,dxgi}.dll "$LIB/DXVK/x32/"
+
+# Copy the Homebrew libraries Wine's unix side links, then point every reference at @rpath.
+is_macho() { file -b "$1" | grep -q "Mach-O"; }
+foreign_deps() { otool -L "$1" | tail -n +2 | awk '{print $1}' | grep -E "^(/usr/local|/opt)/" || true; }
+queue=()
+while IFS= read -r -d '' file; do is_macho "$file" && queue+=("$file"); done < <(find "$LIB/Wine" -type f -print0)
+i=0
+while (( i < ${#queue[@]} )); do
+    file=${queue[$i]}; i=$((i + 1))
+    for dep in $(foreign_deps "$file"); do
+        name=${dep##*/}
+        if [[ ! -f $LIB/Wine/lib/$name ]]; then
+            cp -L "$dep" "$LIB/Wine/lib/$name" && chmod u+w "$LIB/Wine/lib/$name"
+            queue+=("$LIB/Wine/lib/$name")
+        fi
+        install_name_tool -change "$dep" "@rpath/$name" "$file" 2>/dev/null
+    done
+done
+for file in "${queue[@]}"; do
+    case $file in
+        "$LIB/Wine/lib/"*.dylib) install_name_tool -id "@rpath/${file##*/}" "$file" 2>/dev/null
+            rpath=@loader_path ;;
+        "$LIB/Wine/bin/"*) rpath=@loader_path/../lib ;;
+        "$LIB/Wine/lib/wine/"*-unix/*) rpath=@loader_path/../.. ;;
+        *) rpath= ;;
+    esac
+    if [[ -n $rpath ]] && ! otool -l "$file" | grep -A2 LC_RPATH | grep -q "path $rpath "; then
+        install_name_tool -add_rpath "$rpath" "$file" 2>/dev/null || true
+    fi
+done
+
+# Debug sections out of the Windows-side files; ad-hoc signatures back on the Mac side.
+find "$LIB/Wine/lib/wine/x86_64-windows" -type f \( -name "*.dll" -o -name "*.exe" -o -name "*.sys" \) \
+    -exec /usr/local/bin/x86_64-w64-mingw32-strip --strip-debug {} +
+find "$LIB/Wine/lib/wine/i386-windows" -type f \( -name "*.dll" -o -name "*.exe" -o -name "*.sys" \) \
+    -exec /usr/local/bin/i686-w64-mingw32-strip --strip-debug {} +
+for file in "${queue[@]}"; do codesign -f -s - "$file" 2>/dev/null; done
+
+cat > "$LIB/CarafeEngine.txt" <<INFO
+carafe-engine $ENGINE_VERSION
+CrossOver sources $CROSSOVER_VERSION, MoltenVK $MOLTENVK_VERSION, DXMT $DXMT_VERSION, DXVK $DXVK_VERSION,
+wine-mono $MONO_VERSION, wine-gecko $GECKO_VERSION
+INFO
+cp NOTICE "$LIB/NOTICE"
+tar czf "$OUT/Libraries.tar.gz" -C "$OUT" Libraries
+shasum -a 256 "$OUT/Libraries.tar.gz" | tee "$OUT/Libraries.tar.gz.sha256"
+du -sh "$LIB"

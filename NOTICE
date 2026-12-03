@@ -1,0 +1,19 @@
+Carafe engine
+
+This engine bundles the following components. Each keeps its own license; this repository's
+MIT license covers only its build scripts.
+
+- Wine with CodeWeavers' CrossOver 26.3.0 changes: LGPL-2.1-or-later.
+  Source: https://media.codeweavers.com/pub/crossover/source/crossover-sources-26.3.0.tar.gz
+- MoltenVK 1.4.2: Apache-2.0. https://github.com/KhronosGroup/MoltenVK
+- DXMT 0.80: zlib. https://github.com/3Shain/dxmt
+- DXVK 1.10.3: zlib. https://github.com/doitsujin/dxvk
+- wine-mono 11.3.0: MIT, with parts under other open-source licenses (see its own notices).
+  https://gitlab.winehq.org/mono/wine-mono
+- wine-gecko 2.47.4: MPL-2.0. https://gitlab.winehq.org/wine/wine-gecko
+- Libraries from Homebrew (FreeType, GnuTLS and its dependencies, SDL2): each under the
+  license listed in tools/allowed-libraries.txt; the build's release gate refuses any library
+  not on that list.
+
+No GPL-only or non-free media components (FFmpeg, x264, x265, fdk-aac, GStreamer plugins) are
+included in this version.

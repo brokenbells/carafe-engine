@@ -1,0 +1,26 @@
+# Libraries the engine may bundle, by file name stem, and their licenses (also in NOTICE).
+# Anything not listed fails the license gate: check its license before adding it here.
+libMoltenVK Apache-2.0
+libfreetype FTL (FreeType License; chosen over GPL-2.0)
+libpng16 libpng
+libgnutls LGPL-2.1-or-later
+libnettle LGPL-3.0-or-later (dual with GPL-2.0-or-later)
+libhogweed LGPL-3.0-or-later (dual with GPL-2.0-or-later)
+libgmp LGPL-3.0-or-later (dual with GPL-2.0-or-later)
+libtasn1 LGPL-2.1-or-later
+libidn2 LGPL-3.0-or-later (dual with GPL-2.0-or-later)
+libunistring LGPL-3.0-or-later (dual with GPL-2.0-or-later)
+libintl LGPL-2.1-or-later
+libiconv LGPL-2.1-or-later
+libp11-kit BSD-3-Clause
+libffi MIT
+libSDL2-2 Zlib
+libbrotlidec MIT
+libbrotlicommon MIT
+libzstd BSD-3-Clause
+libz Zlib
+libbz2 bzip2-1.0.6
+libharfbuzz MIT
+libglib-2 LGPL-2.1-or-later
+libgraphite2 LGPL-2.1-or-later
+libpcre2-8 BSD-3-Clause

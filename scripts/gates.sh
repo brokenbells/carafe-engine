@@ -1,0 +1,100 @@
+#!/bin/bash
+# Release gates: each catches a known way to ship a broken engine. Exits non-zero on the first
+# group that fails, after printing every problem in it.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+source versions.env
+ROOT=$PWD
+LIB=$ROOT/out/Libraries
+WINE=$LIB/Wine
+failures=0
+fail() { echo "GATE FAILED: $*" >&2; failures=$((failures + 1)); }
+pass() { echo "gate ok: $*"; }
+# macOS has no timeout(1).
+timeout() { perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$@"; }
+
+machos=()
+while IFS= read -r -d '' file; do file -b "$file" | grep -q Mach-O && machos+=("$file"); done < <(find "$WINE" -type f -print0)
+echo "${#machos[@]} Mach-O files"
+
+# 1. Relocatable: nothing points outside the bundle except the system.
+bad=0
+for file in "${machos[@]}"; do
+    if otool -L "$file" | tail -n +2 | awk '{print $1}' | grep -E "^(/usr/local|/opt|$ROOT)" >/dev/null; then
+        fail "absolute dependency in ${file#"$LIB"/}: $(otool -L "$file" | grep -E "/usr/local|/opt|$ROOT" | head -2 | tr -s ' ')"
+        bad=1
+    fi
+    if otool -l "$file" | grep -A2 LC_RPATH | grep -E "path (/usr/local|/opt|$ROOT)" >/dev/null; then
+        fail "absolute rpath in ${file#"$LIB"/}"; bad=1
+    fi
+done
+(( bad == 0 )) && pass "relocatable"
+
+# 2. Every bundled library and unix module loads.
+clang -arch x86_64 -o "$ROOT/work/dlopen-check" tools/dlopen-check.c
+loadable=()
+for file in "${machos[@]}"; do [[ $file == *.dylib || $file == *.so ]] && loadable+=("$file"); done
+if arch -x86_64 "$ROOT/work/dlopen-check" "${loadable[@]}"; then pass "${#loadable[@]} libraries load"; else fail "libraries don't load"; fi
+
+# 3. The 32-bit Windows half is there.
+for dll in kernel32.dll ntdll.dll user32.dll d3d11.dll; do
+    [[ -f $WINE/lib/wine/i386-windows/$dll ]] || fail "missing i386-windows/$dll"
+done
+pass "i386 half present"
+
+# 4. Windows-side files carry no debug sections.
+debug=$(find "$WINE/lib/wine" -name "*.dll" -path "*-windows/*" -exec /usr/local/bin/x86_64-w64-mingw32-objdump -h {} + 2>/dev/null \
+    | grep -c "\.debug_" || true)
+if (( debug == 0 )); then pass "PE files stripped"; else fail "$debug debug sections left in PE files"; fi
+
+# 5. Nothing needs a newer macOS than Carafe's floor.
+bad=0
+for file in "${machos[@]}"; do
+    minos=$(vtool -show-build "$file" 2>/dev/null | awk '/minos/ {print $2; exit}')
+    [[ -z $minos ]] && minos=$(otool -l "$file" | awk '/LC_VERSION_MIN_MACOSX/ {getline; getline; print $2; exit}')
+    if [[ -n $minos ]] && [[ $(printf '%s\n%s\n' "$minos" "$MACOS_DEPLOYMENT_TARGET" | sort -V | tail -1) != "$MACOS_DEPLOYMENT_TARGET" ]]; then
+        fail "${file#"$LIB"/} needs macOS $minos"; bad=1
+    fi
+done
+(( bad == 0 )) && pass "minos <= $MACOS_DEPLOYMENT_TARGET"
+
+# 6. Licenses: every bundled library is on the allow-list (see NOTICE).
+bad=0
+for dylib in "$WINE"/lib/*.dylib; do
+    name=${dylib##*/}
+    if ! grep -E "^${name%%.*}[ .]" tools/allowed-libraries.txt >/dev/null; then
+        fail "$name isn't on tools/allowed-libraries.txt"; bad=1
+    fi
+done
+(( bad == 0 )) && pass "licenses"
+
+if (( failures > 0 )); then echo "$failures gate(s) failed before running Wine" >&2; exit 1; fi
+
+# 7. It runs: version, a fresh prefix, a window, and downloads over HTTP and HTTPS.
+export WINEPREFIX=$ROOT/work/gate-prefix WINEDEBUG=-all
+rm -rf "$WINEPREFIX"
+"$WINE/bin/wine" --version || fail "wine --version"
+timeout 600 "$WINE/bin/wine" wineboot -u && "$WINE/bin/wineserver" -w || fail "wineboot"
+[[ -f $WINEPREFIX/system.reg ]] && pass "prefix created" || fail "no prefix"
+
+"$WINE/bin/wine" notepad &
+found=0
+for _ in $(seq 1 30); do
+    sleep 2
+    count=$(swift tools/wine-windows.swift 2>/dev/null || echo 0)
+    if (( count > 0 )); then found=1; break; fi
+done
+(( found == 1 )) && pass "notepad opened a window" || fail "no window from notepad within 60 s"
+"$WINE/bin/wineserver" -k; sleep 2
+
+cp tools/fetch.js "$WINEPREFIX/drive_c/fetch.js"
+if timeout 300 "$WINE/bin/wine" cscript //nologo 'C:\fetch.js' \
+    http://example.com/ https://www.winehq.org/ https://github.com/ https://dl.winehq.org/wine/; then
+    pass "downloads over HTTP and HTTPS"
+else
+    fail "downloads"
+fi
+"$WINE/bin/wineserver" -k
+
+if (( failures > 0 )); then echo "$failures gate(s) failed" >&2; exit 1; fi
+echo "all gates passed"

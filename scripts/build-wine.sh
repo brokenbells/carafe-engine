@@ -12,15 +12,18 @@ if [[ ! -d work/sources/wine ]]; then
 fi
 
 # Everything below runs as x86_64: the compiler, configure's checks and the tools it builds.
-export PATH="/usr/local/opt/bison/bin:/usr/local/opt/flex/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-export MACOSX_DEPLOYMENT_TARGET
+DEPS=$ROOT/deps
+BREW=$(brew --prefix)
+export PATH="$BREW/opt/bison/bin:$BREW/opt/flex/bin:$BREW/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export MACOSX_DEPLOYMENT_TARGET=$MACOS_DEPLOYMENT_TARGET
 export CC="ccache clang -arch x86_64"
 export CXX="ccache clang++ -arch x86_64"
 export x86_64_CC="ccache x86_64-w64-mingw32-gcc"
 export i386_CC="ccache i686-w64-mingw32-gcc"
-export CPPFLAGS="-I/usr/local/include"
-export LDFLAGS="-L/usr/local/lib -Wl,-headerpad_max_install_names"
-export PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig"
+# Vulkan headers from Homebrew (headers only); everything Wine links comes from deps/.
+export CPPFLAGS="-I$DEPS/include -I$BREW/opt/vulkan-headers/include"
+export LDFLAGS="-L$DEPS/lib -Wl,-headerpad_max_install_names"
+export PKG_CONFIG_PATH="$DEPS/lib/pkgconfig" PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig"
 export CCACHE_DIR="$ROOT/.ccache"
 
 mkdir -p work/build

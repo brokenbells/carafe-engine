@@ -11,9 +11,10 @@ MIT license covers only its build scripts.
 - wine-mono 11.3.0: MIT, with parts under other open-source licenses (see its own notices).
   https://gitlab.winehq.org/mono/wine-mono
 - wine-gecko 2.47.4: MPL-2.0. https://gitlab.winehq.org/wine/wine-gecko
-- Libraries from Homebrew (FreeType, GnuTLS and its dependencies, SDL2): each under the
-  license listed in tools/allowed-libraries.txt; the build's release gate refuses any library
-  not on that list.
+- Libraries built from their pinned sources (versions.env): GMP 6.3.0 and Nettle 3.10.2
+  (LGPL-3.0-or-later, dual with GPL-2.0-or-later), libtasn1 4.21.0 and GnuTLS 3.8.14
+  (LGPL-2.1-or-later), FreeType 2.15.0 (FreeType License), SDL2 2.32.10 (zlib). The build's
+  release gate refuses any library not listed in tools/allowed-libraries.txt.
 
 No GPL-only or non-free media components (FFmpeg, x264, x265, fdk-aac, GStreamer plugins) are
 included in this version.

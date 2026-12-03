@@ -9,10 +9,12 @@ Everything here is written from scratch. Inputs are pinned by version and SHA-25
 ## How it's built
 
 - **Sources:** CodeWeavers' published CrossOver sources (`crossover-sources-26.3.0.tar.gz`).
-- **Unix side:** x86_64, built under Rosetta on GitHub's `macos-26` runners with an x86_64
-  Homebrew for its libraries, for macOS 15 and later.
+- **Unix side:** x86_64, built under Rosetta on GitHub's `macos-26` runners for macOS 15 and
+  later. The libraries it links (GnuTLS, FreeType, SDL2 and their dependencies) are built from
+  pinned sources, since Homebrew no longer supports Intel; build tools come from the runner's
+  Homebrew.
 - **Windows side:** i386 and x86_64 DLLs, built with mingw-w64.
-- **Bundling:** the Homebrew libraries Wine needs are copied in and every reference rewritten
+- **Bundling:** the libraries Wine needs are copied in and every reference rewritten
   to `@rpath`, so the folder works wherever Carafe puts it.
 
 ## Release gates

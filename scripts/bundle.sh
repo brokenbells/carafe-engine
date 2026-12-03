@@ -42,9 +42,9 @@ mkdir -p "$LIB/DXVK/x64" "$LIB/DXVK/x32"
 cp "$DXVK"/x64/{d3d11,d3d10core}.dll "$LIB/DXVK/x64/"
 cp "$DXVK"/x32/{d3d11,d3d10core,dxgi}.dll "$LIB/DXVK/x32/"
 
-# Copy the Homebrew libraries Wine's unix side links, then point every reference at @rpath.
+# Copy the libraries Wine's unix side links (from deps/), then point every reference at @rpath.
 is_macho() { file -b "$1" | grep -q "Mach-O"; }
-foreign_deps() { otool -L "$1" | tail -n +2 | awk '{print $1}' | grep -E "^(/usr/local|/opt)/" || true; }
+foreign_deps() { otool -L "$1" | tail -n +2 | awk '{print $1}' | grep -E "^(/usr/local|/opt|$ROOT)/" || true; }
 queue=()
 while IFS= read -r -d '' file; do is_macho "$file" && queue+=("$file"); done < <(find "$LIB/Wine" -type f -print0)
 i=0
@@ -74,9 +74,9 @@ done
 
 # Debug sections out of the Windows-side files; ad-hoc signatures back on the Mac side.
 find "$LIB/Wine/lib/wine/x86_64-windows" -type f \( -name "*.dll" -o -name "*.exe" -o -name "*.sys" \) \
-    -exec /usr/local/bin/x86_64-w64-mingw32-strip --strip-debug {} +
+    -exec "$(brew --prefix)/bin/x86_64-w64-mingw32-strip" --strip-debug {} +
 find "$LIB/Wine/lib/wine/i386-windows" -type f \( -name "*.dll" -o -name "*.exe" -o -name "*.sys" \) \
-    -exec /usr/local/bin/i686-w64-mingw32-strip --strip-debug {} +
+    -exec "$(brew --prefix)/bin/i686-w64-mingw32-strip" --strip-debug {} +
 for file in "${queue[@]}"; do codesign -f -s - "$file" 2>/dev/null; done
 
 cat > "$LIB/CarafeEngine.txt" <<INFO

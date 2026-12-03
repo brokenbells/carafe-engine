@@ -43,7 +43,7 @@ done
 pass "i386 half present"
 
 # 4. Windows-side files carry no debug sections.
-debug=$(find "$WINE/lib/wine" -name "*.dll" -path "*-windows/*" -exec /usr/local/bin/x86_64-w64-mingw32-objdump -h {} + 2>/dev/null \
+debug=$(find "$WINE/lib/wine" -name "*.dll" -path "*-windows/*" -exec "$(brew --prefix)/bin/x86_64-w64-mingw32-objdump" -h {} + 2>/dev/null \
     | grep -c "\.debug_" || true)
 if (( debug == 0 )); then pass "PE files stripped"; else fail "$debug debug sections left in PE files"; fi
 

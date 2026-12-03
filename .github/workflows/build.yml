@@ -19,6 +19,12 @@ jobs:
           path: inputs
           key: inputs-${{ hashFiles('versions.env') }}
 
+      - name: Cache built libraries
+        uses: actions/cache@v4
+        with:
+          path: deps
+          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh') }}
+
       - name: Cache compiler output
         uses: actions/cache@v4
         with:
@@ -31,7 +37,7 @@ jobs:
       - name: Fetch and verify inputs
         run: scripts/fetch.sh
 
-      - name: Install x86_64 build dependencies
+      - name: Build tools and x86_64 libraries
         run: scripts/build-deps.sh
 
       - name: Build Wine

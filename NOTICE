@@ -8,7 +8,7 @@ MIT license covers only its build scripts.
 - MoltenVK 1.4.2: Apache-2.0. https://github.com/KhronosGroup/MoltenVK
 - DXMT 0.80: zlib. https://github.com/3Shain/dxmt
 - DXVK 1.10.3: zlib. https://github.com/doitsujin/dxvk
-- wine-mono 11.3.0: MIT, with parts under other open-source licenses (see its own notices).
+- wine-mono 10.4.1: MIT, with parts under other open-source licenses (see its own notices).
   https://gitlab.winehq.org/mono/wine-mono
 - wine-gecko 2.47.4: MPL-2.0. https://gitlab.winehq.org/wine/wine-gecko
 - Libraries built from their pinned sources (versions.env): GMP 6.3.0 and Nettle 3.10.2

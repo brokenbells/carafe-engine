@@ -14,7 +14,16 @@ cp -R stage/bin stage/lib "$LIB/Wine/"
 mkdir -p "$LIB/Wine/share" && cp -R stage/share/wine "$LIB/Wine/share/"
 rm -rf "$LIB/Wine/lib/pkgconfig"
 
-# Mono and Gecko, where Wine looks for them before downloading.
+# Mono and Gecko, where Wine looks for them before downloading. Wine only accepts the exact
+# versions it was built for; any other makes every new prefix stop at a download dialog.
+addons=work/sources/wine/dlls/appwiz.cpl/addons.c
+for pair in "MONO_VERSION:$MONO_VERSION" "GECKO_VERSION:$GECKO_VERSION"; do
+    wanted=$(grep -E "#define ${pair%%:*} " "$addons" | grep -oE '"[^"]+"' | tr -d '"')
+    if [[ $wanted != "${pair#*:}" ]]; then
+        echo "error: Wine expects ${pair%%:*} $wanted, versions.env has ${pair#*:}" >&2
+        exit 1
+    fi
+done
 mkdir -p "$LIB/Wine/share/wine/mono" "$LIB/Wine/share/wine/gecko"
 tar xJf "inputs/${MONO_URL##*/}" -C "$LIB/Wine/share/wine/mono"
 tar xJf "inputs/${GECKO_X86_URL##*/}" -C "$LIB/Wine/share/wine/gecko"
@@ -43,11 +52,22 @@ mkdir -p "$LIB/DXVK/x64" "$LIB/DXVK/x32"
 cp "$DXVK"/x64/{d3d11,d3d10core}.dll "$LIB/DXVK/x64/"
 cp "$DXVK"/x32/{d3d11,d3d10core,dxgi}.dll "$LIB/DXVK/x32/"
 
+# Libraries Wine opens by name at run time (dlopen) rather than linking, so the scan below can't
+# see them: FreeType (text), GnuTLS and its dependencies (HTTPS), SDL2 (controllers). Each is
+# copied under the exact name Wine asks for; Wine's loader looks for them in Wine/lib.
+for name in $(strings "$LIB"/Wine/lib/wine/x86_64-unix/*.so | grep -oE '^lib[A-Za-z0-9_.+-]+\.dylib$' | sort -u); do
+    if [[ -f deps/lib/$name ]]; then
+        cp -L "deps/lib/$name" "$LIB/Wine/lib/$name" && chmod u+w "$LIB/Wine/lib/$name"
+    fi
+done
+
 # Copy the libraries Wine's unix side links (from deps/), then point every reference at @rpath.
 is_macho() { file -b "$1" | grep -q "Mach-O"; }
 foreign_deps() { otool -L "$1" | grep $'^\t' | awk '{print $1}' | grep -E "^(/usr/local|/opt|$ROOT)/" || true; }
 queue=()
 while IFS= read -r -d '' file; do is_macho "$file" && queue+=("$file"); done < <(find "$LIB/Wine" -type f -print0)
+# Dependencies of the copied libraries come from deps/ under their own version names
+# (libnettle.8.dylib → libnettle.8.11.dylib); copy them by the name they're referenced as.
 i=0
 while (( i < ${#queue[@]} )); do
     file=${queue[$i]}; i=$((i + 1))

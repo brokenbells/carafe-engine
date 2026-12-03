@@ -37,7 +37,14 @@ loadable=()
 for file in "${machos[@]}"; do [[ $file == *.dylib || $file == *.so ]] && loadable+=("$file"); done
 if arch -x86_64 "$ROOT/work/dlopen-check" "${loadable[@]}"; then pass "${#loadable[@]} libraries load"; else fail "libraries don't load"; fi
 
-# 3. The 32-bit Windows half is there.
+# 3. Every library Wine's modules open by name is in the bundle or the system.
+bad=0
+for name in $(strings "$WINE"/lib/wine/x86_64-unix/*.so | grep -oE '^lib[A-Za-z0-9_.+-]+\.dylib$' | sort -u); do
+    if [[ ! -f $WINE/lib/$name ]] && [[ ! -e /usr/lib/$name ]]; then fail "Wine opens $name, which isn't bundled"; bad=1; fi
+done
+(( bad == 0 )) && pass "libraries Wine opens by name are bundled"
+
+# 3b. The 32-bit Windows half is there.
 for dll in kernel32.dll ntdll.dll user32.dll d3d11.dll; do
     [[ -f $WINE/lib/wine/i386-windows/$dll ]] || fail "missing i386-windows/$dll"
 done

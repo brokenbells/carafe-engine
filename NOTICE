@@ -17,8 +17,14 @@ MIT license covers only its build scripts.
   (LGPL-2.1-or-later), FreeType 2.15.0 (FreeType License), SDL2 2.32.10 (zlib). The build's
   release gate refuses any library not listed in tools/allowed-libraries.txt.
 
-No GPL-only or non-free media components (FFmpeg, x264, x265, fdk-aac, GStreamer plugins) are
-included in this version.
+- The media stack, built from pinned sources, LGPL only: FFmpeg 8.0.4 (LGPL-2.1-or-later,
+  configured without --enable-gpl, --enable-version3 or --enable-nonfree; decoders, demuxers
+  and parsers only, no encoders), GStreamer 1.28.9 with only the plugins Wine uses from
+  gst-plugins-base, -good and -bad, and gst-libav (LGPL-2.1-or-later), GLib 2.88.4
+  (LGPL-2.1-or-later), proxy-libintl 0.5 (LGPL-2.0-or-later), PCRE2 10.49 (BSD-3-Clause) and
+  libffi 3.8.2 (MIT). No x264, x265, fdk-aac or other GPL or non-free code is included. The
+  release gate checks FFmpeg's own license string.
+  Some formats these decoders read (H.264, AAC) may be covered by patents in some countries.
 
 The license texts are in LICENSES/ inside the engine. The corresponding source for every LGPL
 component is attached, unmodified, to the same GitHub release as the engine, together with the

@@ -53,8 +53,8 @@ if [[ ! -f Makefile ]]; then
         --without-wayland \
         --without-alsa --without-oss --without-pulse --without-udev --without-v4l2 \
         --without-dbus --without-capi --without-sane --without-gphoto --without-pcap \
-        --without-gstreamer --without-ffmpeg \
-        --with-coreaudio --with-freetype --with-gnutls --with-sdl --with-vulkan \
+        --with-coreaudio --with-gstreamer --with-ffmpeg \
+        --with-freetype --with-gnutls --with-sdl --with-vulkan \
         --with-mingw
 fi
 # configure's summary of what it left out, for the log.

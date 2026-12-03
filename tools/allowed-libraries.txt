@@ -10,7 +10,7 @@ libgmp LGPL-3.0-or-later (dual with GPL-2.0-or-later)
 libtasn1 LGPL-2.1-or-later
 libidn2 LGPL-3.0-or-later (dual with GPL-2.0-or-later)
 libunistring LGPL-3.0-or-later (dual with GPL-2.0-or-later)
-libintl LGPL-2.1-or-later
+libintl LGPL-2.0-or-later (proxy-libintl, glib's stand-in)
 libiconv LGPL-2.1-or-later
 libp11-kit BSD-3-Clause
 libffi MIT
@@ -24,3 +24,22 @@ libharfbuzz MIT
 libglib-2 LGPL-2.1-or-later
 libgraphite2 LGPL-2.1-or-later
 libpcre2-8 BSD-3-Clause
+libgobject-2 LGPL-2.1-or-later
+libgmodule-2 LGPL-2.1-or-later
+libgio-2 LGPL-2.1-or-later
+libavcodec LGPL-2.1-or-later (FFmpeg without --enable-gpl/version3/nonfree; checked by the gate)
+libavformat LGPL-2.1-or-later (FFmpeg)
+libavutil LGPL-2.1-or-later (FFmpeg)
+libavfilter LGPL-2.1-or-later (FFmpeg)
+libswresample LGPL-2.1-or-later (FFmpeg)
+libswscale LGPL-2.1-or-later (FFmpeg)
+libgstreamer-1 LGPL-2.1-or-later
+libgstbase-1 LGPL-2.1-or-later
+libgstapp-1 LGPL-2.1-or-later
+libgstaudio-1 LGPL-2.1-or-later
+libgstvideo-1 LGPL-2.1-or-later
+libgstpbutils-1 LGPL-2.1-or-later
+libgsttag-1 LGPL-2.1-or-later
+libgstriff-1 LGPL-2.1-or-later
+libgstrtp-1 LGPL-2.1-or-later
+libgstcodecparsers-1 LGPL-2.1-or-later

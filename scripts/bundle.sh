@@ -61,9 +61,18 @@ for name in $(strings "$LIB"/Wine/lib/wine/x86_64-unix/*.so | grep -oE '^lib[A-Z
     fi
 done
 
+# GStreamer's plugins (the media stack; see build-media.sh), which Carafe points GStreamer at
+# through GST_PLUGIN_SYSTEM_PATH_1_0. The scan below brings in what they link.
+mkdir -p "$LIB/Wine/lib/gstreamer-1.0"
+cp deps/lib/gstreamer-1.0/*.dylib "$LIB/Wine/lib/gstreamer-1.0/"
+
 # Copy the libraries Wine's unix side links (from deps/), then point every reference at @rpath.
 is_macho() { file -b "$1" | grep -q "Mach-O"; }
-foreign_deps() { otool -L "$1" | grep $'^\t' | awk '{print $1}' | grep -E "^(/usr/local|/opt|$ROOT)/" || true; }
+# A library's first entry is its own install name, not a dependency; it's left out.
+foreign_deps() {
+    otool -L "$1" | grep $'^\t' | awk '{print $1}' | grep -vxF "$(otool -D "$1" | tail -n +2)" \
+        | grep -E "^(/usr/local|/opt|$ROOT)/" || true
+}
 queue=()
 while IFS= read -r -d '' file; do is_macho "$file" && queue+=("$file"); done < <(find "$LIB/Wine" -type f -print0)
 # Dependencies of the copied libraries come from deps/ under their own version names
@@ -81,7 +90,13 @@ while (( i < ${#queue[@]} )); do
     done
 done
 for file in "${queue[@]}"; do
+    # Meson and FFmpeg record the build's own deps/lib as an rpath; it means nothing elsewhere.
+    for path in $(otool -l "$file" | grep -A2 LC_RPATH | awk '$1 == "path" {print $2}' | grep "^$ROOT/" || true); do
+        install_name_tool -delete_rpath "$path" "$file"
+    done
     case $file in
+        "$LIB/Wine/lib/gstreamer-1.0/"*) install_name_tool -id "@rpath/gstreamer-1.0/${file##*/}" "$file" 2>/dev/null
+            rpath=@loader_path/.. ;;
         "$LIB/Wine/lib/"*.dylib) install_name_tool -id "@rpath/${file##*/}" "$file" 2>/dev/null
             rpath=@loader_path ;;
         "$LIB/Wine/bin/"*) rpath=@loader_path/../lib ;;
@@ -104,6 +119,7 @@ cat > "$LIB/CarafeEngine.txt" <<INFO
 carafe-engine $ENGINE_VERSION
 CrossOver sources $CROSSOVER_VERSION, MoltenVK $MOLTENVK_VERSION, DXMT $DXMT_VERSION, DXVK $DXVK_VERSION,
 wine-mono $MONO_VERSION, wine-gecko $GECKO_VERSION
+Media (LGPL, decoders only): $(for u in "$GSTREAMER_URL" "$FFMPEG_URL" "$GLIB_URL"; do n=${u##*/}; printf "%s " "${n%.tar.*}"; done)
 Patches: $(cd patches && ls *.patch 2>/dev/null | tr '\n' ' ')
 INFO
 cp NOTICE "$LIB/NOTICE"
@@ -123,6 +139,17 @@ license "$GNUTLS_URL" gnutls-3.8.14/COPYING.LESSERv2 GnuTLS-COPYING.LESSERv2.txt
 license "$FREETYPE_URL" freetype-2.15.0/docs/FTL.TXT FreeType-FTL.txt
 license "$SDL2_URL" SDL2-2.32.10/LICENSE.txt SDL2-LICENSE.txt
 license "$MOLTENVK_URL" MoltenVK/LICENSE MoltenVK-LICENSE.txt
+license "$PCRE2_URL" pcre2-10.49/LICENCE.md PCRE2-LICENCE.md
+license "$LIBFFI_URL" libffi-3.8.2/LICENSE libffi-LICENSE.txt
+license "$PROXY_LIBINTL_URL" proxy-libintl-0.5/COPYING proxy-libintl-COPYING.txt
+license "$GLIB_URL" glib-2.88.4/COPYING GLib-COPYING.txt
+license "$FFMPEG_URL" ffmpeg-8.0.4/COPYING.LGPLv2.1 FFmpeg-COPYING.LGPLv2.1.txt
+license "$FFMPEG_URL" ffmpeg-8.0.4/LICENSE.md FFmpeg-LICENSE.md
+license "$GSTREAMER_URL" gstreamer-1.28.9/COPYING GStreamer-COPYING.txt
+license "$GST_BASE_URL" gst-plugins-base-1.28.9/COPYING gst-plugins-base-COPYING.txt
+license "$GST_GOOD_URL" gst-plugins-good-1.28.9/COPYING gst-plugins-good-COPYING.txt
+license "$GST_BAD_URL" gst-plugins-bad-1.28.9/COPYING gst-plugins-bad-COPYING.txt
+license "$GST_LIBAV_URL" gst-libav-1.28.9/COPYING gst-libav-COPYING.txt
 cp licenses/*.txt "$L/"
 tar czf "$OUT/Libraries.tar.gz" -C "$OUT" Libraries
 shasum -a 256 "$OUT/Libraries.tar.gz" | tee "$OUT/Libraries.tar.gz.sha256"

@@ -32,7 +32,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: deps
-          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh') }}
+          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh', 'scripts/build-media.sh') }}
 
       - name: Restore compiler output
         uses: actions/cache/restore@v4
@@ -49,12 +49,15 @@ jobs:
       - name: Build tools and x86_64 libraries
         run: scripts/build-deps.sh
 
+      - name: Build the media stack
+        run: scripts/build-media.sh
+
       - name: Save built libraries
         if: steps.deps-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: deps
-          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh') }}
+          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh', 'scripts/build-media.sh') }}
 
       - name: Build Wine
         run: scripts/build-wine.sh
@@ -81,12 +84,14 @@ jobs:
         run: |
           source versions.env
           sources=()
-          for url in "$CROSSOVER_URL" "$GMP_URL" "$NETTLE_URL" "$LIBTASN1_URL" "$GNUTLS_URL" "$FREETYPE_URL" "$SDL2_URL"; do
+          for url in "$CROSSOVER_URL" "$GMP_URL" "$NETTLE_URL" "$LIBTASN1_URL" "$GNUTLS_URL" "$FREETYPE_URL" "$SDL2_URL" \
+              "$PCRE2_URL" "$LIBFFI_URL" "$PROXY_LIBINTL_URL" "$GLIB_URL" "$FFMPEG_URL" \
+              "$GSTREAMER_URL" "$GST_BASE_URL" "$GST_GOOD_URL" "$GST_BAD_URL" "$GST_LIBAV_URL"; do
             sources+=("inputs/${url##*/}")
           done
           gh release create "$GITHUB_REF_NAME" out/Libraries.tar.gz out/Libraries.tar.gz.sha256 "${sources[@]}" \
             --title "Carafe engine ${GITHUB_REF_NAME#v}" --prerelease \
-            --notes "Wine with CrossOver $CROSSOVER_VERSION changes, DXMT $DXMT_VERSION, DXVK $DXVK_VERSION, MoltenVK $MOLTENVK_VERSION. See NOTICE and LICENSES/ inside the engine; the attached tarballs are the unmodified sources."
+            --notes "Wine with CrossOver $CROSSOVER_VERSION changes, an LGPL-only media stack (GStreamer, FFmpeg decoders), DXMT $DXMT_VERSION, DXVK $DXVK_VERSION, MoltenVK $MOLTENVK_VERSION. See NOTICE and LICENSES/ inside the engine; the attached tarballs are the unmodified sources."
 
       - name: Upload engine
         if: always()
@@ -107,3 +112,5 @@ jobs:
           if-no-files-found: ignore
           path: |
             work/build/config.log
+            work/media/**/meson-log.txt
+            work/media/**/ffbuild/config.log

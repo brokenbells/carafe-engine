@@ -20,8 +20,9 @@ echo "${#machos[@]} Mach-O files"
 # 1. Relocatable: nothing points outside the bundle except the system.
 bad=0
 for file in "${machos[@]}"; do
-    if otool -L "$file" | tail -n +2 | awk '{print $1}' | grep -E "^(/usr/local|/opt|$ROOT)" >/dev/null; then
-        fail "absolute dependency in ${file#"$LIB"/}: $(otool -L "$file" | grep -E "/usr/local|/opt|$ROOT" | head -2 | tr -s ' ')"
+    # Dependency lines are indented; the rest are headers naming the file (one per architecture).
+    if otool -L "$file" | grep $'^\t' | awk '{print $1}' | grep -E "^(/usr/local|/opt|$ROOT)" >/dev/null; then
+        fail "absolute dependency in ${file#"$LIB"/}: $(otool -L "$file" | grep $'^\t' | grep -E "/usr/local|/opt|$ROOT" | head -2 | tr -s ' ')"
         bad=1
     fi
     if otool -l "$file" | grep -A2 LC_RPATH | grep -E "path (/usr/local|/opt|$ROOT)" >/dev/null; then

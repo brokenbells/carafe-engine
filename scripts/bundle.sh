@@ -22,7 +22,8 @@ tar xJf "inputs/${GECKO_X86_64_URL##*/}" -C "$LIB/Wine/share/wine/gecko"
 
 # MoltenVK, which Wine's Vulkan driver loads.
 tar xf "inputs/${MOLTENVK_URL##*/}" -C work MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib
-cp work/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib "$LIB/Wine/lib/"
+# The release is universal; the engine's Mac side is x86_64 only.
+lipo -thin x86_64 work/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib -output "$LIB/Wine/lib/libMoltenVK.dylib"
 
 # DXMT: Windows DLLs Carafe copies into prefixes, plus the builtin Metal bridge in Wine itself.
 tar xzf "inputs/${DXMT_URL##*/}" -C work
@@ -44,7 +45,7 @@ cp "$DXVK"/x32/{d3d11,d3d10core,dxgi}.dll "$LIB/DXVK/x32/"
 
 # Copy the libraries Wine's unix side links (from deps/), then point every reference at @rpath.
 is_macho() { file -b "$1" | grep -q "Mach-O"; }
-foreign_deps() { otool -L "$1" | tail -n +2 | awk '{print $1}' | grep -E "^(/usr/local|/opt|$ROOT)/" || true; }
+foreign_deps() { otool -L "$1" | grep $'^\t' | awk '{print $1}' | grep -E "^(/usr/local|/opt|$ROOT)/" || true; }
 queue=()
 while IFS= read -r -d '' file; do is_macho "$file" && queue+=("$file"); done < <(find "$LIB/Wine" -type f -print0)
 i=0

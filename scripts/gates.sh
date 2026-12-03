@@ -37,10 +37,16 @@ loadable=()
 for file in "${machos[@]}"; do [[ $file == *.dylib || $file == *.so ]] && loadable+=("$file"); done
 if arch -x86_64 "$ROOT/work/dlopen-check" "${loadable[@]}"; then pass "${#loadable[@]} libraries load"; else fail "libraries don't load"; fi
 
-# 3. Every library Wine's modules open by name is in the bundle or the system.
+# 3. Every library Wine's modules open by name is in the bundle or the system. System libraries
+# live only in the shared cache on current macOS, so they're checked by loading them. A few are
+# optional: Wine runs without them and only that feature is missing.
+optional="libodbc.dylib" # ODBC database drivers (odbc32); the previous engine had none either
 bad=0
 for name in $(strings "$WINE"/lib/wine/x86_64-unix/*.so | grep -oE '^lib[A-Za-z0-9_.+-]+\.dylib$' | sort -u); do
-    if [[ ! -f $WINE/lib/$name ]] && [[ ! -e /usr/lib/$name ]]; then fail "Wine opens $name, which isn't bundled"; bad=1; fi
+    if [[ -f $WINE/lib/$name ]]; then continue; fi
+    if arch -x86_64 "$ROOT/work/dlopen-check" "/usr/lib/$name" 2>/dev/null; then echo "system: $name"; continue; fi
+    if [[ " $optional " == *" $name "* ]]; then echo "optional, not bundled: $name"; continue; fi
+    fail "Wine opens $name, which isn't bundled or in the system"; bad=1
 done
 (( bad == 0 )) && pass "libraries Wine opens by name are bundled"
 

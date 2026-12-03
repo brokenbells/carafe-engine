@@ -13,6 +13,13 @@ Everything here is written from scratch. Inputs are pinned by version and SHA-25
   later. The libraries it links (GnuTLS, FreeType, SDL2 and their dependencies) are built from
   pinned sources, since Homebrew no longer supports Intel; build tools come from the runner's
   Homebrew.
+- **Media stack** (`scripts/build-media.sh`): video playback through Wine's `winegstreamer` and
+  `winedmo`, LGPL only. FFmpeg is configured without `--enable-gpl`, `--enable-version3` or
+  `--enable-nonfree`, with decoders, demuxers and parsers but no encoders, and VideoToolbox on.
+  GStreamer comes with only the plugins Wine builds its pipelines from (decodebin, app,
+  audio/video conversion, the MP4, Matroska, AVI and WAV demuxers, parsers and gst-libav), plus
+  GLib, PCRE2, libffi and proxy-libintl. No x264, x265 or fdk-aac. Carafe points GStreamer at
+  `Wine/lib/gstreamer-1.0` for engines that declare the `media` feature.
 - **Windows side:** i386 and x86_64 DLLs, built with mingw-w64.
 - **Bundling:** the libraries Wine needs are copied in and every reference rewritten
   to `@rpath`, so the folder works wherever Carafe puts it.
@@ -22,13 +29,10 @@ Everything here is written from scratch. Inputs are pinned by version and SHA-25
 `scripts/gates.sh` fails the build if any of these don't hold: no absolute paths outside the
 system; every library loads; the 32-bit Windows half is present; Windows DLLs carry no debug
 sections; nothing needs a macOS newer than 15.0; every bundled library is on the license
-allow-list; and Wine runs: `wine --version`, a fresh prefix, Notepad opens a window, and
-downloads work over HTTP and HTTPS.
-
-## Not yet
-
-The media stack (video playback in programs) is left out until it can be built LGPL-only.
-Releases, a signed update feed and Carafe's engine switching come next.
+allow-list, and FFmpeg's own license string says LGPL; GStreamer finds every element Wine uses in
+the bundled plugins; and Wine runs: `wine --version`, a fresh prefix, Notepad opens a window, and
+Media Foundation decodes an H.264 video (made on the runner with AVFoundation), and downloads
+work over HTTP and HTTPS.
 
 ## License
 

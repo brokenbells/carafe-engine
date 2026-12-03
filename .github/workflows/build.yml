@@ -3,9 +3,13 @@ name: Build engine
 on:
   push:
     branches: [main]
+    tags: ["v*"]
     # The engine feed and documents don't change the engine.
     paths-ignore: ["docs/**", "**.md", "tools/feed-key.swift"]
   workflow_dispatch:
+
+permissions:
+  contents: write # releases, for version tags only
 
 jobs:
   build:
@@ -67,6 +71,22 @@ jobs:
 
       - name: Release gates
         run: scripts/gates.sh
+
+      # A version tag publishes a GitHub release: the engine, its checksum, and the unmodified
+      # sources of everything built into it (the LGPL "corresponding source").
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source versions.env
+          sources=()
+          for url in "$CROSSOVER_URL" "$GMP_URL" "$NETTLE_URL" "$LIBTASN1_URL" "$GNUTLS_URL" "$FREETYPE_URL" "$SDL2_URL"; do
+            sources+=("inputs/${url##*/}")
+          done
+          gh release create "$GITHUB_REF_NAME" out/Libraries.tar.gz out/Libraries.tar.gz.sha256 "${sources[@]}" \
+            --title "Carafe engine ${GITHUB_REF_NAME#v}" --prerelease \
+            --notes "Wine with CrossOver $CROSSOVER_VERSION changes, DXMT $DXMT_VERSION, DXVK $DXVK_VERSION, MoltenVK $MOLTENVK_VERSION. See NOTICE and LICENSES/ inside the engine; the attached tarballs are the unmodified sources."
 
       - name: Upload engine
         if: always()

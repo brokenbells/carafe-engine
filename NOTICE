@@ -6,9 +6,10 @@ MIT license covers only its build scripts.
 - Wine with CodeWeavers' CrossOver 26.3.0 changes: LGPL-2.1-or-later.
   Source: https://media.codeweavers.com/pub/crossover/source/crossover-sources-26.3.0.tar.gz
 - MoltenVK 1.4.2: Apache-2.0. https://github.com/KhronosGroup/MoltenVK
-- DXMT 0.80: zlib. https://github.com/3Shain/dxmt
+- DXMT 0.80: MIT. https://github.com/3Shain/dxmt
 - DXVK 1.10.3: zlib. https://github.com/doitsujin/dxvk
-- wine-mono 10.4.1: MIT, with parts under other open-source licenses (see its own notices).
+- wine-mono 10.4.1: mostly MIT and LGPL; its ICSharpCode.SharpZipLib is GPL with a linking
+  exception, and other parts are BSD, zlib and MS-PL (LICENSES/wine-mono-COPYING.txt).
   https://gitlab.winehq.org/mono/wine-mono
 - wine-gecko 2.47.4: MPL-2.0. https://gitlab.winehq.org/wine/wine-gecko
 - Libraries built from their pinned sources (versions.env): GMP 6.3.0 and Nettle 3.10.2
@@ -18,3 +19,7 @@ MIT license covers only its build scripts.
 
 No GPL-only or non-free media components (FFmpeg, x264, x265, fdk-aac, GStreamer plugins) are
 included in this version.
+
+The license texts are in LICENSES/ inside the engine. The corresponding source for every LGPL
+component is attached, unmodified, to the same GitHub release as the engine, together with the
+build scripts that produced it (this repository at the release tag).

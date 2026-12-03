@@ -106,6 +106,23 @@ CrossOver sources $CROSSOVER_VERSION, MoltenVK $MOLTENVK_VERSION, DXMT $DXMT_VER
 wine-mono $MONO_VERSION, wine-gecko $GECKO_VERSION
 INFO
 cp NOTICE "$LIB/NOTICE"
+
+# Every component's license text, from its pinned source or (for binary releases) licenses/.
+L=$LIB/LICENSES
+mkdir -p "$L"
+license() { # archive, member inside it, name to save as
+    tar -xOf "inputs/${1##*/}" "$2" > "$L/$3" || { echo "error: no $2 in ${1##*/}" >&2; exit 1; }
+}
+cp work/sources/wine/COPYING.LIB "$L/Wine-COPYING.LIB.txt"
+cp work/sources/wine/LICENSE "$L/Wine-LICENSE.txt"
+license "$GMP_URL" gmp-6.3.0/COPYING.LESSERv3 GMP-COPYING.LESSERv3.txt
+license "$NETTLE_URL" nettle-3.10.2/COPYING.LESSERv3 Nettle-COPYING.LESSERv3.txt
+license "$LIBTASN1_URL" libtasn1-4.21.0/COPYING.LESSERv2 libtasn1-COPYING.LESSERv2.txt
+license "$GNUTLS_URL" gnutls-3.8.14/COPYING.LESSERv2 GnuTLS-COPYING.LESSERv2.txt
+license "$FREETYPE_URL" freetype-2.15.0/docs/FTL.TXT FreeType-FTL.txt
+license "$SDL2_URL" SDL2-2.32.10/LICENSE.txt SDL2-LICENSE.txt
+license "$MOLTENVK_URL" MoltenVK/LICENSE MoltenVK-LICENSE.txt
+cp licenses/*.txt "$L/"
 tar czf "$OUT/Libraries.tar.gz" -C "$OUT" Libraries
 shasum -a 256 "$OUT/Libraries.tar.gz" | tee "$OUT/Libraries.tar.gz.sha256"
 du -sh "$LIB"

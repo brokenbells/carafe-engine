@@ -35,8 +35,8 @@ unpack() { # url -> directory name
 }
 autotools() { # url, configure flags...
     local dir; dir=$(unpack "$1"); shift
-    (cd "work/deps/$dir" && arch -x86_64 ./configure "$HOST" --prefix="$DEPS" --enable-shared --disable-static "$@" \
-        && arch -x86_64 make -j"$JOBS" && make install)
+    (cd "work/deps/$dir" && ./configure "$HOST" --prefix="$DEPS" --enable-shared --disable-static "$@" \
+        && make -j"$JOBS" && make install)
 }
 
 autotools "$GMP_URL"

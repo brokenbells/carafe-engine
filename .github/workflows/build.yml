@@ -19,14 +19,17 @@ jobs:
           path: inputs
           key: inputs-${{ hashFiles('versions.env') }}
 
-      - name: Cache built libraries
-        uses: actions/cache@v4
+      # Restored here and saved right after their steps, even when a later step fails, so a
+      # failing build never has to rebuild them.
+      - name: Restore built libraries
+        id: deps-cache
+        uses: actions/cache/restore@v4
         with:
           path: deps
           key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh') }}
 
-      - name: Cache compiler output
-        uses: actions/cache@v4
+      - name: Restore compiler output
+        uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: ccache-${{ hashFiles('versions.env', 'scripts/build-wine.sh') }}-${{ github.run_id }}
@@ -40,8 +43,22 @@ jobs:
       - name: Build tools and x86_64 libraries
         run: scripts/build-deps.sh
 
+      - name: Save built libraries
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: deps
+          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh') }}
+
       - name: Build Wine
         run: scripts/build-wine.sh
+
+      - name: Save compiler output
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-${{ hashFiles('versions.env', 'scripts/build-wine.sh') }}-${{ github.run_id }}
 
       - name: Bundle
         run: scripts/bundle.sh

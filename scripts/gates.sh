@@ -101,6 +101,20 @@ done
 (( found == 1 )) && pass "notepad opened a window" || fail "no window from notepad within 60 s"
 "$WINE/bin/wineserver" -k; sleep 2
 
+# Carafe's extra-arguments patch: a cmd.exe started by another process gets the arguments the
+# registry names for it.
+printf 'REGEDIT4\r\n\r\n[HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\cmd.exe]\r\n"ExtraArguments"="/c echo carafe-extra-args"\r\n' \
+    > "$WINEPREFIX/drive_c/extra.reg"
+timeout 120 "$WINE/bin/wine" regedit /S 'C:\extra.reg'
+if timeout 120 "$WINE/bin/wine" cmd /c cmd 2>/dev/null | tr -d '\r' | grep -q "carafe-extra-args"; then
+    pass "extra arguments for named executables"
+else
+    fail "extra arguments weren't added"
+fi
+printf 'REGEDIT4\r\n\r\n[-HKEY_CURRENT_USER\\Software\\Wine\\AppDefaults\\cmd.exe]\r\n' > "$WINEPREFIX/drive_c/extra.reg"
+timeout 120 "$WINE/bin/wine" regedit /S 'C:\extra.reg'
+"$WINE/bin/wineserver" -w
+
 cp tools/fetch.js "$WINEPREFIX/drive_c/fetch.js"
 if timeout 300 "$WINE/bin/wine" cscript //nologo 'C:\fetch.js' \
     http://example.com/ https://example.com/ https://github.com/; then

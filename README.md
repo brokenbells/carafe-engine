@@ -51,3 +51,13 @@ swift tools/feed-key.swift sign docs/engines.json
 
 and commit both files. Carafe only moves forward: to roll back, publish the older build under a
 newer id rather than removing an entry.
+
+## Carafe's patches
+
+Applied in order from [`patches/`](patches) on top of CodeWeavers' sources:
+
+- `0001-kernelbase-extra-arguments.patch`: when a process starts an executable,
+  `HKCU\Software\Wine\AppDefaults\<exe>` value `ExtraArguments` is appended to its command line
+  (not for Chromium child processes, `--type=`). Carafe's recipes use it to give a program's
+  helpers the flags Wine needs, such as `--in-process-gpu` for Steam's web helper, which otherwise
+  draws a black window on macOS. A release gate checks it.

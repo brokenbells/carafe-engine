@@ -9,6 +9,12 @@ ROOT=$PWD
 if [[ ! -d work/sources/wine ]]; then
     mkdir -p work
     tar xzf "inputs/${CROSSOVER_URL##*/}" -C work sources/wine
+    # Carafe's own changes (patches/, in order); see the README.
+    for patch in patches/*.patch; do
+        [[ -e $patch ]] || continue
+        echo "Applying $patch"
+        patch -p1 -d work/sources/wine --forward --batch < "$patch"
+    done
 fi
 
 # Everything below runs as x86_64: the compiler, configure's checks and the tools it builds.

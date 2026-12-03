@@ -104,6 +104,7 @@ cat > "$LIB/CarafeEngine.txt" <<INFO
 carafe-engine $ENGINE_VERSION
 CrossOver sources $CROSSOVER_VERSION, MoltenVK $MOLTENVK_VERSION, DXMT $DXMT_VERSION, DXVK $DXVK_VERSION,
 wine-mono $MONO_VERSION, wine-gecko $GECKO_VERSION
+Patches: $(cd patches && ls *.patch 2>/dev/null | tr '\n' ' ')
 INFO
 cp NOTICE "$LIB/NOTICE"
 

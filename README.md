@@ -20,6 +20,9 @@ Everything here is written from scratch. Inputs are pinned by version and SHA-25
   audio/video conversion, the MP4, Matroska, AVI and WAV demuxers, parsers and gst-libav), plus
   GLib, PCRE2, libffi and proxy-libintl. No x264, x265 or fdk-aac. Carafe points GStreamer at
   `Wine/lib/gstreamer-1.0` for engines that declare the `media` feature.
+- **Tools** (`scripts/build-tools.sh`): `cabextract`, built universal into `Tools/bin`, which
+  Carafe puts on winetricks' `PATH` so Components works without Homebrew. GPL-3.0, a separate
+  program; its source is attached to each release.
 - **Windows side:** i386 and x86_64 DLLs, built with mingw-w64.
 - **Bundling:** the libraries Wine needs are copied in and every reference rewritten
   to `@rpath`, so the folder works wherever Carafe puts it.
@@ -31,8 +34,9 @@ system; every library loads; the 32-bit Windows half is present; Windows DLLs ca
 sections; nothing needs a macOS newer than 15.0; every bundled library is on the license
 allow-list, and FFmpeg's own license string says LGPL; GStreamer finds every element Wine uses in
 the bundled plugins; and Wine runs: `wine --version`, a fresh prefix, Notepad opens a window, and
-Media Foundation decodes an H.264 video (made on the runner with AVFoundation), and downloads
-work over HTTP and HTTPS.
+Media Foundation decodes an H.264 video (made on the runner with AVFoundation), downloads
+work over HTTP and HTTPS, one at a time and 24 at once through WinINet, and `winetricks -q
+vcrun2022` installs Microsoft's runtime with only the engine's own tools (no Homebrew).
 
 ## License
 

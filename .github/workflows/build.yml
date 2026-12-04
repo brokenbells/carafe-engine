@@ -32,7 +32,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: deps
-          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh', 'scripts/build-media.sh') }}
+          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh', 'scripts/build-media.sh', 'scripts/build-tools.sh') }}
 
       - name: Restore compiler output
         uses: actions/cache/restore@v4
@@ -52,12 +52,15 @@ jobs:
       - name: Build the media stack
         run: scripts/build-media.sh
 
+      - name: Build tools winetricks runs
+        run: scripts/build-tools.sh
+
       - name: Save built libraries
         if: steps.deps-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: deps
-          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh', 'scripts/build-media.sh') }}
+          key: deps-${{ hashFiles('versions.env', 'scripts/build-deps.sh', 'scripts/build-media.sh', 'scripts/build-tools.sh') }}
 
       - name: Build Wine
         run: scripts/build-wine.sh
@@ -86,7 +89,7 @@ jobs:
           sources=()
           for url in "$CROSSOVER_URL" "$GMP_URL" "$NETTLE_URL" "$LIBTASN1_URL" "$GNUTLS_URL" "$FREETYPE_URL" "$SDL2_URL" \
               "$PCRE2_URL" "$LIBFFI_URL" "$PROXY_LIBINTL_URL" "$GLIB_URL" "$FFMPEG_URL" \
-              "$GSTREAMER_URL" "$GST_BASE_URL" "$GST_GOOD_URL" "$GST_BAD_URL" "$GST_LIBAV_URL"; do
+              "$GSTREAMER_URL" "$GST_BASE_URL" "$GST_GOOD_URL" "$GST_BAD_URL" "$GST_LIBAV_URL" "$CABEXTRACT_URL"; do
             sources+=("inputs/${url##*/}")
           done
           gh release create "$GITHUB_REF_NAME" out/Libraries.tar.gz out/Libraries.tar.gz.sha256 "${sources[@]}" \

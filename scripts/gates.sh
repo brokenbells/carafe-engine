@@ -164,6 +164,24 @@ else
 fi
 "$WINE/bin/wineserver" -k; sleep 2
 
+# DXMT loads in place of Wine's own Direct3D 11 when its folder is searched first, and reaches
+# feature level 11_0, in 64- and 32-bit programs. Wine's own level is logged for comparison.
+for arch in x86_64 i686; do
+    "$(brew --prefix)/bin/$arch-w64-mingw32-gcc" -O2 -o "$WINEPREFIX/drive_c/d3d11-probe-$arch.exe" \
+        tools/d3d11-probe.c -ld3d11
+    echo "Wine's own Direct3D 11 ($arch): $(timeout 120 "$WINE/bin/wine" "C:\\d3d11-probe-$arch.exe" | tr -d '\r')"
+    "$WINE/bin/wineserver" -k; sleep 2
+    result=$(WINEDLLPATH_FIRST="$LIB/DXMT" WINEDLLOVERRIDES="d3d10core,d3d11,dxgi=b" \
+        timeout 120 "$WINE/bin/wine" "C:\\d3d11-probe-$arch.exe" | tr -d '\r')
+    echo "DXMT ($arch): $result"
+    if [[ $result =~ ^level\ 0xb[01]00\ wined3d\ no ]]; then
+        pass "DXMT loads and reaches Direct3D 11 ($arch)"
+    else
+        fail "DXMT didn't load or didn't reach feature level 11_0 ($arch)"
+    fi
+    "$WINE/bin/wineserver" -k; sleep 2
+done
+
 # Many downloads at once, as game patchers do (LOTRO's fetches dozens of files in parallel).
 "$(brew --prefix)/bin/x86_64-w64-mingw32-gcc" -municode -O2 -o "$WINEPREFIX/drive_c/parallel-fetch.exe" \
     tools/parallel-fetch.c -lwininet

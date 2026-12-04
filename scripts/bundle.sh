@@ -34,12 +34,17 @@ tar xf "inputs/${MOLTENVK_URL##*/}" -C work MoltenVK/MoltenVK/dynamic/dylib/macO
 # The release is universal; the engine's Mac side is x86_64 only.
 lipo -thin x86_64 work/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib -output "$LIB/Wine/lib/libMoltenVK.dylib"
 
-# DXMT: Windows DLLs Carafe copies into prefixes, plus the builtin Metal bridge in Wine itself.
+# DXMT: its Direct3D DLLs are Wine builtins, so Wine loads them only from a folder it searches for
+# builtins. They stay out of Wine's own folder (that would replace Wine's Direct3D for every
+# bottle); Carafe puts Libraries/DXMT first on WINEDLLPATH_FIRST (patch 0002) for DXMT bottles.
+# The Metal bridge they call (winemetal) lives in Wine itself.
 tar xzf "inputs/${DXMT_URL##*/}" -C work
 DXMT=work/v$DXMT_VERSION
-mkdir -p "$LIB/DXMT/x64" "$LIB/DXMT/x32"
-cp "$DXMT"/x86_64-windows/*.dll "$LIB/DXMT/x64/"
-cp "$DXMT"/i386-windows/*.dll "$LIB/DXMT/x32/"
+mkdir -p "$LIB/DXMT/x86_64-windows" "$LIB/DXMT/i386-windows"
+for dll in d3d10core d3d11 dxgi nvapi64 nvngx; do
+    [[ -f $DXMT/x86_64-windows/$dll.dll ]] && cp "$DXMT/x86_64-windows/$dll.dll" "$LIB/DXMT/x86_64-windows/"
+done
+for dll in d3d10core d3d11 dxgi; do cp "$DXMT/i386-windows/$dll.dll" "$LIB/DXMT/i386-windows/"; done
 cp "$DXMT/x86_64-unix/winemetal.so" "$LIB/Wine/lib/wine/x86_64-unix/"
 cp "$DXMT/x86_64-windows/winemetal.dll" "$LIB/Wine/lib/wine/x86_64-windows/"
 cp "$DXMT/i386-windows/winemetal.dll" "$LIB/Wine/lib/wine/i386-windows/"

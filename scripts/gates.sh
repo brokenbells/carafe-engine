@@ -14,7 +14,7 @@ pass() { echo "gate ok: $*"; }
 timeout() { perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$@"; }
 
 machos=()
-while IFS= read -r -d '' file; do file -b "$file" | grep -q Mach-O && machos+=("$file"); done < <(find "$WINE" -type f -print0)
+while IFS= read -r -d '' file; do file -b "$file" | grep -q Mach-O && machos+=("$file"); done < <(find "$WINE" "$LIB/Tools" -type f -print0)
 echo "${#machos[@]} Mach-O files"
 
 # 1. Relocatable: nothing points outside the bundle except the system.
@@ -93,6 +93,9 @@ done
 if (( ${#ffmpeg_libs[@]} > 0 )) && ! arch -x86_64 "$ROOT/work/media-license" "${ffmpeg_libs[@]}"; then
     fail "FFmpeg isn't LGPL-only"; bad=1
 fi
+for tool in "$LIB"/Tools/bin/*; do
+    grep -E "^${tool##*/} " tools/allowed-tools.txt >/dev/null || { fail "${tool##*/} isn't on tools/allowed-tools.txt"; bad=1; }
+done
 (( bad == 0 )) && pass "licenses"
 
 # 6b. GStreamer finds the elements Wine's winegstreamer builds its pipelines from, in the bundled
@@ -158,6 +161,34 @@ if timeout 300 "$WINE/bin/wine" 'C:\mf-decode.exe' 'C:\test.mp4'; then
     pass "Media Foundation decodes H.264"
 else
     fail "Media Foundation didn't decode the test video"
+fi
+"$WINE/bin/wineserver" -k; sleep 2
+
+# Many downloads at once, as game patchers do (LOTRO's fetches dozens of files in parallel).
+"$(brew --prefix)/bin/x86_64-w64-mingw32-gcc" -municode -O2 -o "$WINEPREFIX/drive_c/parallel-fetch.exe" \
+    tools/parallel-fetch.c -lwininet
+# A released file never changes: its body is checked too, not just the status.
+release_file=https://github.com/brokenbells/carafe-engine/releases/download/v0.3.0/Libraries.tar.gz.sha256
+urls=()
+for _ in 1 2 3 4 5 6; do urls+=(http://example.com/ https://example.com/ https://github.com/ "$release_file"); done
+if timeout 300 "$WINE/bin/wine" 'C:\parallel-fetch.exe' "${urls[@]}" | tr -d '\r' > "$ROOT/work/parallel.txt" \
+    && (( $(grep -c "^200 134 bytes $release_file (a380c924c118" "$ROOT/work/parallel.txt") == 6 )); then
+    pass "${#urls[@]} parallel downloads over HTTP and HTTPS"
+else
+    cat "$ROOT/work/parallel.txt"; fail "parallel downloads"
+fi
+"$WINE/bin/wineserver" -k; sleep 2
+
+# Components (winetricks) works without Homebrew: the engine's own cabextract unpacks Microsoft's
+# Visual C++ runtime, which replaces Wine's own msvcp140.dll.
+if PATH="$WINE/bin:$LIB/Tools/bin:/usr/bin:/bin:/usr/sbin:/sbin" WINE="$WINE/bin/wine" \
+    WINESERVER="$WINE/bin/wineserver" WINETRICKS_LATEST_VERSION_CHECK=disabled W_CACHE="$ROOT/work/winetricks-cache" \
+    timeout 900 sh "inputs/${WINETRICKS_URL##*/}" -q vcrun2022 > "$ROOT/work/winetricks.log" 2>&1 \
+    && grep -qx vcrun2022 "$WINEPREFIX/winetricks.log" \
+    && ! grep -q "Wine builtin DLL" "$WINEPREFIX/drive_c/windows/system32/msvcp140.dll"; then
+    pass "winetricks vcrun2022 without Homebrew"
+else
+    tail -30 "$ROOT/work/winetricks.log"; fail "winetricks vcrun2022"
 fi
 "$WINE/bin/wineserver" -k; sleep 2
 

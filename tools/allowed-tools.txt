@@ -1,0 +1,4 @@
+# Mac programs the engine may ship in Tools/bin, and their licenses (also in NOTICE). They're
+# separate programs winetricks runs, not linked into Wine; their sources are attached to each
+# release. Anything not listed fails the license gate.
+cabextract GPL-3.0-or-later

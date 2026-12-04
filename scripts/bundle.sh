@@ -108,6 +108,11 @@ for file in "${queue[@]}"; do
     fi
 done
 
+# Mac tools winetricks runs (build-tools.sh): separate programs, not linked into Wine.
+mkdir -p "$LIB/Tools/bin"
+cp deps/tools/bin/cabextract "$LIB/Tools/bin/"
+codesign -f -s - "$LIB/Tools/bin/cabextract"
+
 # Debug sections out of the Windows-side files; ad-hoc signatures back on the Mac side.
 find "$LIB/Wine/lib/wine/x86_64-windows" -type f \( -name "*.dll" -o -name "*.exe" -o -name "*.sys" \) \
     -exec "$(brew --prefix)/bin/x86_64-w64-mingw32-strip" --strip-debug {} +
@@ -120,6 +125,7 @@ carafe-engine $ENGINE_VERSION
 CrossOver sources $CROSSOVER_VERSION, MoltenVK $MOLTENVK_VERSION, DXMT $DXMT_VERSION, DXVK $DXVK_VERSION,
 wine-mono $MONO_VERSION, wine-gecko $GECKO_VERSION
 Media (LGPL, decoders only): $(for u in "$GSTREAMER_URL" "$FFMPEG_URL" "$GLIB_URL"; do n=${u##*/}; printf "%s " "${n%.tar.*}"; done)
+Tools: cabextract ${CABEXTRACT_URL##*/} (GPL-3.0-or-later, a separate program)
 Patches: $(cd patches && ls *.patch 2>/dev/null | tr '\n' ' ')
 INFO
 cp NOTICE "$LIB/NOTICE"
@@ -150,6 +156,7 @@ license "$GST_BASE_URL" gst-plugins-base-1.28.9/COPYING gst-plugins-base-COPYING
 license "$GST_GOOD_URL" gst-plugins-good-1.28.9/COPYING gst-plugins-good-COPYING.txt
 license "$GST_BAD_URL" gst-plugins-bad-1.28.9/COPYING gst-plugins-bad-COPYING.txt
 license "$GST_LIBAV_URL" gst-libav-1.28.9/COPYING gst-libav-COPYING.txt
+license "$CABEXTRACT_URL" cabextract-1.12/COPYING cabextract-COPYING.txt
 cp licenses/*.txt "$L/"
 tar czf "$OUT/Libraries.tar.gz" -C "$OUT" Libraries
 shasum -a 256 "$OUT/Libraries.tar.gz" | tee "$OUT/Libraries.tar.gz.sha256"

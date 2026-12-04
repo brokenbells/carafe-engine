@@ -25,6 +25,9 @@ MIT license covers only its build scripts.
   libffi 3.8.2 (MIT). No x264, x265, fdk-aac or other GPL or non-free code is included. The
   release gate checks FFmpeg's own license string.
   Some formats these decoders read (H.264, AAC) may be covered by patents in some countries.
+- Tools/bin/cabextract 1.12: GPL-3.0-or-later. A separate program that winetricks runs to unpack
+  Microsoft's installers; it isn't linked into Wine or Carafe. Source:
+  https://www.cabextract.org.uk/cabextract-1.12.tar.gz, also attached to the release.
 
 The license texts are in LICENSES/ inside the engine. The corresponding source for every LGPL
 component is attached, unmodified, to the same GitHub release as the engine, together with the

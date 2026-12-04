@@ -34,7 +34,8 @@ system; every library loads; the 32-bit Windows half is present; Windows DLLs ca
 sections; nothing needs a macOS newer than 15.0; every bundled library is on the license
 allow-list, and FFmpeg's own license string says LGPL; GStreamer finds every element Wine uses in
 the bundled plugins; and Wine runs: `wine --version`, a fresh prefix, Notepad opens a window, and
-Media Foundation decodes an H.264 video (made on the runner with AVFoundation), downloads
+Media Foundation decodes an H.264 video (made on the runner with AVFoundation), DXMT loads in
+place of Wine's own Direct3D 11 and reaches feature level 11_0 (64- and 32-bit), downloads
 work over HTTP and HTTPS, one at a time and 24 at once through WinINet, and `winetricks -q
 vcrun2022` installs Microsoft's runtime with only the engine's own tools (no Homebrew).
 
@@ -69,3 +70,7 @@ Applied in order from [`patches/`](patches) on top of CodeWeavers' sources:
   (not for Chromium child processes, `--type=`). Carafe's recipes use it to give a program's
   helpers the flags Wine needs, such as `--disable-gpu --single-process` for Steam's web helper, which otherwise
   draws a black window on macOS. A release gate checks it.
+- `0002-ntdll-dll-path-first.patch`: folders in `WINEDLLPATH_FIRST` (colon-separated) are searched
+  for builtin DLLs before Wine's own (`WINEDLLPATH` comes after). DXMT's DLLs are Wine builtins,
+  so Carafe uses it to load them from `Libraries/DXMT` for bottles set to DXMT only, instead of
+  replacing Wine's Direct3D for every bottle. A release gate checks it.

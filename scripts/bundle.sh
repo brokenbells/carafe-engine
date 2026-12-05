@@ -49,13 +49,13 @@ cp "$DXMT/x86_64-unix/winemetal.so" "$LIB/Wine/lib/wine/x86_64-unix/"
 cp "$DXMT/x86_64-windows/winemetal.dll" "$LIB/Wine/lib/wine/x86_64-windows/"
 cp "$DXMT/i386-windows/winemetal.dll" "$LIB/Wine/lib/wine/i386-windows/"
 
-# DXVK. Its 64-bit dxgi stays out: Carafe pairs 64-bit DXVK with Wine's own dxgi (see Carafe's
-# WineRunner), as the previous engine did.
+# DXVK (macOS build): d3d11 and d3d10core only. Carafe pairs them with Wine's own dxgi (see Carafe's
+# WineRunner), which the release doesn't include anyway.
 tar xzf "inputs/${DXVK_URL##*/}" -C work
-DXVK=work/dxvk-$DXVK_VERSION
+DXVK=work/dxvk-macOS-async-v$DXVK_VERSION-repack
 mkdir -p "$LIB/DXVK/x64" "$LIB/DXVK/x32"
 cp "$DXVK"/x64/{d3d11,d3d10core}.dll "$LIB/DXVK/x64/"
-cp "$DXVK"/x32/{d3d11,d3d10core,dxgi}.dll "$LIB/DXVK/x32/"
+cp "$DXVK"/x32/{d3d11,d3d10core}.dll "$LIB/DXVK/x32/"
 
 # Libraries Wine opens by name at run time (dlopen) rather than linking, so the scan below can't
 # see them: FreeType (text), GnuTLS and its dependencies (HTTPS), SDL2 (controllers). Each is

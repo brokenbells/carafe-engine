@@ -182,14 +182,21 @@ for arch in x86_64 i686; do
     "$WINE/bin/wineserver" -k; sleep 2
 done
 
-# Wine's own Direct3D 9 creates a hardware device (DirectX 9 games run on it), 64- and 32-bit.
+# Wine's own Direct3D 9 creates a hardware device (DirectX 9 games run on it), 64- and 32-bit. Its
+# default renderer is OpenGL, which hosted runners' virtual GPU doesn't offer; there it's checked
+# through Wine's Vulkan renderer instead, and the log says so.
 for arch in x86_64 i686; do
     "$(brew --prefix)/bin/$arch-w64-mingw32-gcc" -O2 -o "$WINEPREFIX/drive_c/d3d9-probe-$arch.exe" \
         tools/d3d9-probe.c -ld3d9 -lgdi32 -luser32
     result=$(timeout 120 "$WINE/bin/wine" "C:\\d3d9-probe-$arch.exe" | tr -d '\r')
-    echo "Direct3D 9 ($arch): $result"
-    [[ $result == "d3d9 hal "* ]] && pass "Direct3D 9 device ($arch)" || fail "no Direct3D 9 device ($arch)"
+    echo "Direct3D 9 ($arch, default renderer): $result"
     "$WINE/bin/wineserver" -k; sleep 2
+    if [[ $result != "d3d9 hal "* ]]; then
+        result=$(WINE_D3D_CONFIG=renderer=vulkan timeout 120 "$WINE/bin/wine" "C:\\d3d9-probe-$arch.exe" | tr -d '\r')
+        echo "Direct3D 9 ($arch, Vulkan renderer): $result"
+        "$WINE/bin/wineserver" -k; sleep 2
+    fi
+    [[ $result == "d3d9 hal "* ]] && pass "Direct3D 9 device ($arch)" || fail "no Direct3D 9 device ($arch)"
 done
 
 # DXVK, in a prefix the way Carafe sets it up (its d3d11 and d3d10core native, Wine's own dxgi),

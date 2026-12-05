@@ -198,7 +198,7 @@ for arch in x86_64 i686; do
     if [[ $arch == x86_64 ]]; then dxvk=$LIB/DXVK/x64 system=system32 pe=x86_64-windows
     else dxvk=$LIB/DXVK/x32 system=syswow64 pe=i386-windows; fi
     for dll in d3d11 d3d10core; do cp "$dxvk/$dll.dll" "$WINEPREFIX/drive_c/windows/$system/$dll.dll"; done
-    output=$(WINEDLLOVERRIDES="d3d10core,d3d11=n,b" timeout 120 "$WINE/bin/wine" "C:\\d3d11-probe-$arch.exe" 2>&1 | tr -d '\r')
+    output=$(DXVK_STATE_CACHE=0 WINEDLLOVERRIDES="d3d10core,d3d11=n,b" timeout 120 "$WINE/bin/wine" "C:\\d3d11-probe-$arch.exe" 2>&1 | tr -d '\r')
     result=$(grep -E '^level ' <<< "$output")
     echo "DXVK ($arch): $result"
     if [[ $result =~ ^level\ 0xb[01]00 ]] && grep -q 'DXVK: v.*(macOS)' <<< "$output"; then

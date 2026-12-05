@@ -182,6 +182,35 @@ for arch in x86_64 i686; do
     "$WINE/bin/wineserver" -k; sleep 2
 done
 
+# Wine's own Direct3D 9 creates a hardware device (DirectX 9 games run on it), 64- and 32-bit.
+for arch in x86_64 i686; do
+    "$(brew --prefix)/bin/$arch-w64-mingw32-gcc" -O2 -o "$WINEPREFIX/drive_c/d3d9-probe-$arch.exe" \
+        tools/d3d9-probe.c -ld3d9 -lgdi32 -luser32
+    result=$(timeout 120 "$WINE/bin/wine" "C:\\d3d9-probe-$arch.exe" | tr -d '\r')
+    echo "Direct3D 9 ($arch): $result"
+    [[ $result == "d3d9 hal "* ]] && pass "Direct3D 9 device ($arch)" || fail "no Direct3D 9 device ($arch)"
+    "$WINE/bin/wineserver" -k; sleep 2
+done
+
+# DXVK, in a prefix the way Carafe sets it up (its d3d11 and d3d10core native, Wine's own dxgi),
+# creates a Direct3D 11 device at feature level 11_0 in 64- and 32-bit programs.
+for arch in x86_64 i686; do
+    if [[ $arch == x86_64 ]]; then dxvk=$LIB/DXVK/x64 system=system32 pe=x86_64-windows
+    else dxvk=$LIB/DXVK/x32 system=syswow64 pe=i386-windows; fi
+    for dll in d3d11 d3d10core; do cp "$dxvk/$dll.dll" "$WINEPREFIX/drive_c/windows/$system/$dll.dll"; done
+    output=$(WINEDLLOVERRIDES="d3d10core,d3d11=n,b" timeout 120 "$WINE/bin/wine" "C:\\d3d11-probe-$arch.exe" 2>&1 | tr -d '\r')
+    result=$(grep -E '^level ' <<< "$output")
+    echo "DXVK ($arch): $result"
+    if [[ $result =~ ^level\ 0xb[01]00 ]] && grep -q 'DXVK: v.*(macOS)' <<< "$output"; then
+        pass "DXVK reaches Direct3D 11 ($arch)"
+    else
+        grep -E 'DXVK|err' <<< "$output" | head -20; fail "DXVK didn't create a Direct3D 11 device ($arch)"
+    fi
+    "$WINE/bin/wineserver" -k; sleep 2
+    # Wine's own copies back, for the gates after this one.
+    for dll in d3d11 d3d10core; do cp "$WINE/lib/wine/$pe/$dll.dll" "$WINEPREFIX/drive_c/windows/$system/$dll.dll"; done
+done
+
 # Many downloads at once, as game patchers do (LOTRO's fetches dozens of files in parallel).
 "$(brew --prefix)/bin/x86_64-w64-mingw32-gcc" -municode -O2 -o "$WINEPREFIX/drive_c/parallel-fetch.exe" \
     tools/parallel-fetch.c -lwininet

@@ -35,7 +35,8 @@ sections; nothing needs a macOS newer than 15.0; every bundled library is on the
 allow-list, and FFmpeg's own license string says LGPL; GStreamer finds every element Wine uses in
 the bundled plugins; and Wine runs: `wine --version`, a fresh prefix, Notepad opens a window, and
 Media Foundation decodes an H.264 video (made on the runner with AVFoundation), DXMT loads in
-place of Wine's own Direct3D 11 and reaches feature level 11_0 (64- and 32-bit), downloads
+place of Wine's own Direct3D 11 and reaches feature level 11_0 (64- and 32-bit), DXVK creates a
+Direct3D 11 device at 11_0 and Wine's own Direct3D 9 a hardware device (64- and 32-bit), downloads
 work over HTTP and HTTPS, one at a time and 24 at once through WinINet, and `winetricks -q
 vcrun2022` installs Microsoft's runtime with only the engine's own tools (no Homebrew).
 

@@ -7,7 +7,7 @@
       "url": "https://github.com/brokenbells/carafe-engine/releases/download/v0.6.0/Libraries.tar.gz",
       "sha256": "a1ed7952e30b1db147b1778fec160883abd16d216662e641131deb3df4ea8bdf",
       "archiveBytes": 380866508,
-      "channel": "beta",
+      "channel": "stable",
       "published": "2026-12-05T02:44Z",
       "minimumAppVersion": "0.3.0",
       "features": [
